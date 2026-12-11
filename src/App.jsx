@@ -7714,17 +7714,33 @@ export default function App() {
     return grouped;
   }, [clubRows, tournamentNameById]);
 
+  // Logos are no longer fetched with matches (they were huge base64 duplicates
+  // of the club logos). Resolve them from the already-loaded clubs list by
+  // (tournament_id + team name). A freshly edited row in the admin may still
+  // carry its own logo from the draft, so prefer that when present.
+  const clubLogoByKey = useMemo(() => {
+    const map = {};
+    for (const club of clubRows) {
+      map[`${club.tournament_id}\u0000${(club.name || "").trim()}`] = club.logo;
+    }
+    return map;
+  }, [clubRows]);
+
   const matches = useMemo(
     () =>
       matchRows.map((row) => {
         const pred = predictionsByMatch[row.id];
+        const homeLogo =
+          row.homeLogo || clubLogoByKey[`${row.tournamentId}\u0000${(row.home || "").trim()}`] || null;
+        const awayLogo =
+          row.awayLogo || clubLogoByKey[`${row.tournamentId}\u0000${(row.away || "").trim()}`] || null;
         return {
           id: row.id,
           tournament: tournamentNameById[row.tournamentId] || "",
           home: row.home,
           away: row.away,
-          homeLogo: row.homeLogo,
-          awayLogo: row.awayLogo,
+          homeLogo,
+          awayLogo,
           actualHome: row.actualHome,
           actualAway: row.actualAway,
           date: row.date,
@@ -7739,7 +7755,7 @@ export default function App() {
           doublePred: pred?.doublePred || false,
         };
       }),
-    [matchRows, tournamentNameById, predictionsByMatch]
+    [matchRows, tournamentNameById, predictionsByMatch, clubLogoByKey]
   );
 
   const [drawerOpen, setDrawerOpen] = useState(false);

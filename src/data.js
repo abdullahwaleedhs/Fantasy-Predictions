@@ -152,7 +152,16 @@ function rowToMatch(row) {
 }
 
 export async function fetchMatches() {
-  const { data, error } = await supabase.from("matches").select("*").order("created_at");
+  // Note: home_logo/away_logo are intentionally NOT fetched here. They are
+  // exact duplicates of the clubs' logos (base64) and made the matches payload
+  // ~3.3MB instead of ~23KB. Logos are resolved from the clubs list at render
+  // time instead. See clubLogoByKey in App.jsx.
+  const { data, error } = await supabase
+    .from("matches")
+    .select(
+      "id, tournament_id, home, away, actual_home, actual_away, match_date, match_time, double_points, venue_team"
+    )
+    .order("created_at");
   if (error) throw error;
   return data.map(rowToMatch);
 }
