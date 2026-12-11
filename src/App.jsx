@@ -1130,9 +1130,18 @@ function useCountdown(kickoffISO) {
   const [now, setNow] = useState(() => serverNow());
 
   useEffect(() => {
-    const id = setInterval(() => setNow(serverNow()), 1000);
+    if (!kickoffISO) return;
+    // Already locked: no ticking needed at all.
+    if (new Date(kickoffISO).getTime() - serverNow() <= 0) return;
+    const id = setInterval(() => {
+      const t = serverNow();
+      setNow(t);
+      // Stop ticking once the match locks so locked cards don't
+      // keep re-rendering every second forever.
+      if (new Date(kickoffISO).getTime() - t <= 0) clearInterval(id);
+    }, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [kickoffISO]);
 
   if (!kickoffISO) return { locked: false, parts: null };
 
@@ -5719,12 +5728,6 @@ function HomeSectionHeader({ title, onMore, theme }) {
 }
 
 function HomePage({ theme, onNavigate, onGoToPredictions, onOpenLeague, currentUser, matches, allPredictionRows, leagues, tournamentLogos }) {
-  const [now, setNow] = useState(() => serverNow());
-  useEffect(() => {
-    const id = setInterval(() => setNow(serverNow()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
   const globalRanked = useMemo(() => computeGlobalRanking(matches, allPredictionRows, currentUser), [matches, allPredictionRows, currentUser]);
   const me = currentUser ? globalRanked.find((p) => p.isYou) : null;
   const myGlobalRank = currentUser ? globalRanked.findIndex((p) => p.isYou) + 1 : 0;
